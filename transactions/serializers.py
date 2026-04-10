@@ -1,7 +1,5 @@
 from rest_framework import serializers
-
 from .models import Transaction
-
 
 class TransactionSerializer(serializers.ModelSerializer):
     class Meta:
@@ -16,8 +14,6 @@ class TransactionSerializer(serializers.ModelSerializer):
             "description",
             "created_at",
         ]
-
-
 class DepositWithdrawSerializer(serializers.Serializer):
     account_id = serializers.IntegerField()
     amount = serializers.DecimalField(max_digits=14, decimal_places=2)
@@ -28,7 +24,8 @@ class DepositWithdrawSerializer(serializers.Serializer):
         if value <= 0:
             raise serializers.ValidationError("Amount must be greater than zero.")
         return value
-    
+
+   
 class TransferSerializer(serializers.Serializer):
     source_account_id = serializers.IntegerField()
     destination_account_id = serializers.IntegerField()

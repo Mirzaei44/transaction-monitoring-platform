@@ -1,5 +1,5 @@
 from rest_framework import serializers
-
+from .models import AccountReport
 
 class AccountSummarySerializer(serializers.Serializer):
     account_id = serializers.IntegerField()
@@ -27,9 +27,8 @@ class RecentTransactionItemSerializer(serializers.Serializer):
     reference = serializers.CharField()
     created_at = serializers.DateTimeField()
     
-from .models import AccountReport
-
-
+    
+    
 class AccountReportSerializer(serializers.ModelSerializer):
     class Meta:
         model = AccountReport

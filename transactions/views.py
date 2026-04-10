@@ -17,6 +17,7 @@ import logging
 
 logger = logging.getLogger("transactions")
 
+
 class TransactionListView(generics.ListAPIView):
     serializer_class = TransactionSerializer
     permission_classes = [IsAuthenticated]
@@ -28,6 +29,7 @@ class TransactionListView(generics.ListAPIView):
         )
 
 
+
 class TransactionDetailView(generics.RetrieveAPIView):
     serializer_class = TransactionSerializer
     permission_classes = [IsAuthenticated]
@@ -37,7 +39,6 @@ class TransactionDetailView(generics.RetrieveAPIView):
             Transaction.objects.select_related("account", "account__user")
             .filter(account__user=self.request.user)
         )
-
 
 
 class DepositView(APIView):
@@ -100,6 +101,8 @@ class DepositView(APIView):
             message="Deposit successful",
             status_code=status.HTTP_201_CREATED,
         )
+        
+        
 class WithdrawView(APIView):
     permission_classes = [IsAuthenticated]
     @extend_schema(

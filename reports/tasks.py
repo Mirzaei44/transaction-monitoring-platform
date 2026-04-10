@@ -1,8 +1,6 @@
 from django.db.models import Avg, Count, Sum
 from django.utils import timezone
-
 from celery import shared_task
-
 from accounts.models import Account
 from transactions.models import Transaction
 from .models import AccountReport
