@@ -13,7 +13,9 @@ from .serializers import (
     TransactionSerializer,
     TransferSerializer,
 )
+import logging
 
+logger = logging.getLogger("transactions")
 
 class TransactionListView(generics.ListAPIView):
     serializer_class = TransactionSerializer
@@ -87,7 +89,9 @@ class DepositView(APIView):
         )
 
         cache.delete(f"account_summary:{account.id}")
-
+        logger.info(
+            f"Deposit | user={request.user.id} | account={account.id} | amount={amount}"
+        )
         return success_response(
             data={
                 "transaction_id": txn.id,
@@ -148,7 +152,9 @@ class WithdrawView(APIView):
         )
 
         cache.delete(f"account_summary:{account.id}")
-
+        logger.warning(
+            f"Failed withdrawal attempt | user={request.user.id} | account={account_id}"
+        )
         return success_response(
             data={
                 "transaction_id": txn.id,
@@ -239,7 +245,9 @@ class TransferView(APIView):
 
         cache.delete(f"account_summary:{source_account.id}")
         cache.delete(f"account_summary:{destination_account.id}")
-
+        logger.info(
+            f"Transfer | user={request.user.id} | from={source_account.id} | to={destination_account.id} | amount={amount}"
+        )
         return success_response(
             data={
                 "debit_transaction_id": debit_txn.id,
