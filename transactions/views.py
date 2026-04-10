@@ -2,10 +2,11 @@ from django.core.cache import cache
 from django.db import transaction
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import Account
+from core.exceptions import BusinessRuleException, ResourceNotFoundException
+from core.responses import success_response
 from .models import Transaction
 from .serializers import (
     DepositWithdrawSerializer,
@@ -55,11 +56,8 @@ class DepositView(APIView):
                 is_active=True,
                 user=request.user,
             )
-        except Account.DoesNotExist:
-            return Response(
-                {"detail": "Active account not found."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+        except Account.DoesNotExist as exc:
+            raise ResourceNotFoundException("Active account not found.") from exc
 
         account.balance += amount
         account.save(update_fields=["balance"])
@@ -75,13 +73,13 @@ class DepositView(APIView):
 
         cache.delete(f"account_summary:{account.id}")
 
-        return Response(
-            {
-                "message": "Deposit successful",
+        return success_response(
+            data={
                 "transaction_id": txn.id,
                 "new_balance": str(account.balance),
             },
-            status=status.HTTP_201_CREATED,
+            message="Deposit successful",
+            status_code=status.HTTP_201_CREATED,
         )
 
 
@@ -104,17 +102,11 @@ class WithdrawView(APIView):
                 is_active=True,
                 user=request.user,
             )
-        except Account.DoesNotExist:
-            return Response(
-                {"detail": "Active account not found."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+        except Account.DoesNotExist as exc:
+            raise ResourceNotFoundException("Active account not found.") from exc
 
         if account.balance < amount:
-            return Response(
-                {"detail": "Insufficient balance."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            raise BusinessRuleException("Insufficient balance.")
 
         account.balance -= amount
         account.save(update_fields=["balance"])
@@ -130,13 +122,13 @@ class WithdrawView(APIView):
 
         cache.delete(f"account_summary:{account.id}")
 
-        return Response(
-            {
-                "message": "Withdrawal successful",
+        return success_response(
+            data={
                 "transaction_id": txn.id,
                 "new_balance": str(account.balance),
             },
-            status=status.HTTP_201_CREATED,
+            message="Withdrawal successful",
+            status_code=status.HTTP_201_CREATED,
         )
 
 
@@ -164,9 +156,8 @@ class TransferView(APIView):
         )
 
         if len(locked_accounts) != 2:
-            return Response(
-                {"detail": "One or both accounts do not exist or are inactive."},
-                status=status.HTTP_404_NOT_FOUND,
+            raise ResourceNotFoundException(
+                "One or both accounts do not exist or are inactive."
             )
 
         accounts_by_id = {account.id: account for account in locked_accounts}
@@ -174,16 +165,10 @@ class TransferView(APIView):
         destination_account = accounts_by_id[destination_account_id]
 
         if source_account.user_id != request.user.id:
-            return Response(
-                {"detail": "Source account not found."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            raise ResourceNotFoundException("Source account not found.")
 
         if source_account.balance < amount:
-            return Response(
-                {"detail": "Insufficient balance in source account."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            raise BusinessRuleException("Insufficient balance in source account.")
 
         source_account.balance -= amount
         destination_account.balance += amount
@@ -212,13 +197,13 @@ class TransferView(APIView):
         cache.delete(f"account_summary:{source_account.id}")
         cache.delete(f"account_summary:{destination_account.id}")
 
-        return Response(
-            {
-                "message": "Transfer successful",
+        return success_response(
+            data={
                 "debit_transaction_id": debit_txn.id,
                 "credit_transaction_id": credit_txn.id,
                 "source_new_balance": str(source_account.balance),
                 "destination_new_balance": str(destination_account.balance),
             },
-            status=status.HTTP_201_CREATED,
+            message="Transfer successful",
+            status_code=status.HTTP_201_CREATED,
         )
