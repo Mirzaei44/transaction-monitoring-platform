@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "transactions",
     "reports",
 ]
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
