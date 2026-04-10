@@ -1,3 +1,134 @@
-from django.shortcuts import render
+from django.db.models import Avg, Count, Sum
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-# Create your views here.
+from accounts.models import Account
+from transactions.models import Transaction
+
+
+class AccountSummaryView(APIView):
+    def get(self, request, account_id):
+        try:
+            account = Account.objects.get(id=account_id, is_active=True)
+        except Account.DoesNotExist:
+            return Response(
+                {"detail": "Active account not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        summary = Transaction.objects.filter(account=account).aggregate(
+            total_transactions=Count("id"),
+            total_amount=Sum("amount"),
+            average_amount=Avg("amount"),
+        )
+
+        completed_count = Transaction.objects.filter(
+            account=account,
+            status=Transaction.STATUS_COMPLETED,
+        ).count()
+
+        failed_count = Transaction.objects.filter(
+            account=account,
+            status=Transaction.STATUS_FAILED,
+        ).count()
+
+        data = {
+            "account_id": account.id,
+            "account_name": account.name,
+            "currency": account.currency,
+            "current_balance": account.balance,
+            "total_transactions": summary["total_transactions"] or 0,
+            "total_amount": summary["total_amount"] or 0,
+            "average_amount": summary["average_amount"] or 0,
+            "completed_transactions": completed_count,
+            "failed_transactions": failed_count,
+        }
+
+        return Response(
+            {
+                "message": "Account summary retrieved successfully",
+                "data": data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class TransactionBreakdownView(APIView):
+    def get(self, request, account_id):
+        try:
+            account = Account.objects.get(id=account_id, is_active=True)
+        except Account.DoesNotExist:
+            return Response(
+                {"detail": "Active account not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        breakdown = (
+            Transaction.objects.filter(account=account)
+            .values("transaction_type")
+            .annotate(
+                total=Count("id"),
+                total_amount=Sum("amount"),
+            )
+            .order_by("transaction_type")
+        )
+
+        data = [
+            {
+                "transaction_type": row["transaction_type"],
+                "count": row["total"],
+                "total_amount": row["total_amount"] or 0,
+            }
+            for row in breakdown
+        ]
+
+        return Response(
+            {
+                "message": "Transaction breakdown retrieved successfully",
+                "data": {
+                    "account_id": account.id,
+                    "breakdown": data,
+                },
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class RecentTransactionActivityView(APIView):
+    def get(self, request, account_id):
+        try:
+            account = Account.objects.get(id=account_id, is_active=True)
+        except Account.DoesNotExist:
+            return Response(
+                {"detail": "Active account not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        recent_transactions = (
+            Transaction.objects.filter(account=account)
+            .order_by("-created_at")[:10]
+        )
+
+        data = [
+            {
+                "id": txn.id,
+                "transaction_type": txn.transaction_type,
+                "amount": txn.amount,
+                "status": txn.status,
+                "reference": txn.reference,
+                "created_at": txn.created_at,
+            }
+            for txn in recent_transactions
+        ]
+
+        return Response(
+            {
+                "message": "Recent transaction activity retrieved successfully",
+                "data": {
+                    "account_id": account.id,
+                    "recent_transactions": data,
+                },
+            },
+            status=status.HTTP_200_OK,
+        )
