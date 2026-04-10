@@ -26,3 +26,20 @@ class RecentTransactionItemSerializer(serializers.Serializer):
     status = serializers.CharField()
     reference = serializers.CharField()
     created_at = serializers.DateTimeField()
+    
+from .models import AccountReport
+
+
+class AccountReportSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AccountReport
+        fields = [
+            "id",
+            "account",
+            "task_id",
+            "status",
+            "payload",
+            "error_message",
+            "created_at",
+            "completed_at",
+        ]

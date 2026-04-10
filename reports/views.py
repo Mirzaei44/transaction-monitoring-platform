@@ -1,11 +1,13 @@
 from django.db.models import Avg, Count, Sum
-from rest_framework import status
+from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import Account
 from transactions.models import Transaction
-
+from .models import AccountReport
+from .serializers import AccountReportSerializer
+from .tasks import generate_account_report
 
 class AccountSummaryView(APIView):
     def get(self, request, account_id):
@@ -132,3 +134,41 @@ class RecentTransactionActivityView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+        
+class GenerateAccountReportView(APIView):
+    def post(self, request, account_id):
+        try:
+            account = Account.objects.get(id=account_id, is_active=True)
+        except Account.DoesNotExist:
+            return Response(
+                {"detail": "Active account not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        report = AccountReport.objects.create(
+            account=account,
+            status=AccountReport.STATUS_PENDING,
+        )
+
+        task = generate_account_report.delay(report.id)
+
+        report.task_id = task.id
+        report.save(update_fields=["task_id"])
+
+        return Response(
+            {
+                "message": "Report generation started",
+                "data": {
+                    "report_id": report.id,
+                    "task_id": task.id,
+                    "account_id": account_id,
+                    "status": report.status,
+                },
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+
+class AccountReportDetailView(generics.RetrieveAPIView):
+    queryset = AccountReport.objects.select_related("account").all()
+    serializer_class = AccountReportSerializer
