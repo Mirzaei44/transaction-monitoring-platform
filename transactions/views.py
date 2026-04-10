@@ -1,6 +1,4 @@
-from django.shortcuts import render
-
-# Create your views here.
+from django.core.cache import cache
 from django.db import transaction
 from rest_framework import generics, status
 from rest_framework.response import Response
@@ -8,7 +6,11 @@ from rest_framework.views import APIView
 
 from accounts.models import Account
 from .models import Transaction
-from .serializers import DepositWithdrawSerializer, TransactionSerializer, TransferSerializer
+from .serializers import (
+    DepositWithdrawSerializer,
+    TransactionSerializer,
+    TransferSerializer,
+)
 
 
 class TransactionListView(generics.ListAPIView):
@@ -51,6 +53,8 @@ class DepositView(APIView):
             reference=reference,
             description=description,
         )
+
+        cache.delete(f"account_summary:{account.id}")
 
         return Response(
             {
@@ -99,6 +103,8 @@ class WithdrawView(APIView):
             description=description,
         )
 
+        cache.delete(f"account_summary:{account.id}")
+
         return Response(
             {
                 "message": "Withdrawal successful",
@@ -107,7 +113,8 @@ class WithdrawView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
-        
+
+
 class TransferView(APIView):
     @transaction.atomic
     def post(self, request):
@@ -168,6 +175,9 @@ class TransferView(APIView):
             reference=reference,
             description=description or f"Transfer from account {source_account.id}",
         )
+
+        cache.delete(f"account_summary:{source_account.id}")
+        cache.delete(f"account_summary:{destination_account.id}")
 
         return Response(
             {

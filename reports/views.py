@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.db.models import Avg, Count, Sum
 from rest_framework import generics, status
 from rest_framework.response import Response
@@ -9,8 +10,21 @@ from .models import AccountReport
 from .serializers import AccountReportSerializer
 from .tasks import generate_account_report
 
+
 class AccountSummaryView(APIView):
     def get(self, request, account_id):
+        cache_key = f"account_summary:{account_id}"
+        cached_data = cache.get(cache_key)
+
+        if cached_data:
+            return Response(
+                {
+                    "message": "Account summary retrieved from cache",
+                    "data": cached_data,
+                },
+                status=status.HTTP_200_OK,
+            )
+
         try:
             account = Account.objects.get(id=account_id, is_active=True)
         except Account.DoesNotExist:
@@ -46,6 +60,8 @@ class AccountSummaryView(APIView):
             "completed_transactions": completed_count,
             "failed_transactions": failed_count,
         }
+
+        cache.set(cache_key, data, timeout=60)
 
         return Response(
             {
@@ -134,7 +150,8 @@ class RecentTransactionActivityView(APIView):
             },
             status=status.HTTP_200_OK,
         )
-        
+
+
 class GenerateAccountReportView(APIView):
     def post(self, request, account_id):
         try:
