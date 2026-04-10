@@ -1,39 +1,41 @@
 # Transaction Monitoring Platform
 
-A production-style backend system built with Django and Django REST Framework, designed to simulate real-world financial transaction processing with strong guarantees around consistency, concurrency, and reliability.
+A production-grade backend system that simulates real-world financial transaction processing with strong guarantees around consistency, concurrency, security, and reliability.
 
 ---
 
 ## Overview
 
-This project implements a secure transaction processing platform that supports deposits, withdrawals, and transfers between accounts, along with reporting and asynchronous processing.
+This project implements a transaction processing platform that supports deposits, withdrawals, and transfers between accounts, along with reporting and asynchronous workflows.
 
-The system is designed with production-level backend concerns in mind, including:
-- data consistency under concurrent operations
-- secure API design
-- performance optimization via caching
-- asynchronous task handling
-- containerized deployment
+The system is intentionally designed to reflect real backend engineering challenges rather than simple CRUD patterns, focusing on:
+
+- consistency under concurrent access
+- correctness of financial operations
+- secure and scoped API access
+- performance via caching
+- asynchronous background processing
+- production-style deployment
 
 ---
 
 ## Key Features
 
-- Custom user and account models
-- JWT authentication with ownership-based access control
-- Deposit, withdrawal, and transfer APIs
+- Custom user and account domain modeling
+- JWT-based authentication with ownership enforcement
+- Deposit, withdrawal, and transfer operations
 - Atomic balance updates using database transactions
 - Row-level locking (`select_for_update`) for concurrency safety
-- Reporting endpoints (summary, breakdown, recent activity)
-- Asynchronous report generation using Celery + Redis
+- Reporting endpoints (account summary, breakdown, activity)
+- Asynchronous report generation using Celery and Redis
 - Cache layer with explicit invalidation on write operations
-- Dockerized environment with PostgreSQL, Redis, web, and worker services
-- Gunicorn + Nginx production-style serving
-- Health check endpoint for service monitoring
-- Swagger/OpenAPI documentation for API exploration
-- Pagination support for list endpoints
+- Dockerized environment with PostgreSQL and Redis
+- Gunicorn application server with Nginx reverse proxy
+- Health check endpoint for system monitoring
+- Swagger/OpenAPI documentation
+- Pagination for scalable list endpoints
 - Structured logging for observability
-- Automated tests using pytest
+- Automated testing using pytest
 
 ---
 
@@ -74,10 +76,10 @@ Celery Worker
 
 ## Core Modules
 
-- `accounts/` → user and account domain
-- `transactions/` → transaction processing and balance updates
-- `reports/` → analytics and asynchronous reporting
-- `core/` → shared utilities (responses, exceptions, health check)
+- `accounts/` → user and account entities
+- `transactions/` → balance-changing operations and business logic
+- `reports/` → analytics and asynchronous report generation
+- `core/` → shared utilities (responses, exceptions, health checks)
 - `config/` → project configuration and Celery setup
 
 ---
@@ -85,16 +87,16 @@ Celery Worker
 ## Engineering Highlights
 
 ### Concurrency Safety
-Balance-changing operations are wrapped in `transaction.atomic()` and use row-level locking via `select_for_update()` to ensure correctness under concurrent access.
+Balance-changing operations are wrapped in `transaction.atomic()` and use row-level locking via `select_for_update()` to prevent race conditions and ensure correctness under concurrent access.
 
 ### Asynchronous Processing
-Long-running report generation is offloaded to Celery workers, allowing API responses to remain fast while background processing handles heavier workloads.
+Long-running operations such as report generation are delegated to Celery workers, keeping API responses fast and non-blocking.
 
 ### Performance Optimization
-Frequently accessed endpoints (such as account summaries) are cached and explicitly invalidated on state-changing operations.
+Frequently accessed endpoints (e.g., account summaries) are cached and explicitly invalidated when underlying data changes.
 
 ### Security
-All APIs are protected with JWT authentication. Ownership checks ensure users can only access their own accounts and transactions.
+All endpoints are protected with JWT authentication. Ownership checks ensure users can only access their own resources.
 
 ### Observability
 Structured logging is implemented for transaction events, enabling traceability and easier debugging in production-like environments.
@@ -103,7 +105,7 @@ Structured logging is implemented for transaction events, enabling traceability 
 
 ## API Documentation
 
-Interactive API documentation is available via Swagger:
+After running the project locally, API documentation is available at:
 
 http://127.0.0.1:8000/api/docs/
 
@@ -159,10 +161,10 @@ pytest transactions/tests/test_transactions.py -v
 
 ⸻
 
-Example Workflow (Demo)
-	1.	Obtain JWT token via /api/token/
+Example Workflow
+	1.	Obtain a JWT token via /api/token/
 	2.	Authorize requests using Bearer <token>
-	3.	Create or view accounts
+	3.	View or create accounts
 	4.	Perform a deposit
 	5.	Transfer funds between accounts
 	6.	Retrieve account summary
@@ -172,29 +174,29 @@ Example Workflow (Demo)
 ⸻
 
 What This Project Demonstrates
-	•	Building production-style backend systems (not just CRUD)
-	•	Handling concurrency and consistency in financial-like operations
-	•	Designing secure and scalable APIs
-	•	Integrating asynchronous processing
+	•	Designing production-style backend systems
+	•	Handling concurrency and data consistency in financial workflows
+	•	Building secure, permission-aware APIs
+	•	Integrating asynchronous processing with Celery
 	•	Applying caching strategies correctly
-	•	Structuring applications for maintainability
+	•	Structuring maintainable Django applications
 	•	Working with containerized environments
 	•	Writing testable and observable backend code
 
 ⸻
 
 Future Improvements
-	•	Enhanced monitoring and metrics (e.g., Prometheus, Grafana)
+	•	Monitoring and metrics (e.g., Prometheus, Grafana)
 	•	CI/CD pipeline integration
 	•	Rate limiting and API throttling
 	•	Idempotency handling for financial operations
-	•	More comprehensive test coverage
+	•	Expanded test coverage
 
 ⸻
 
 Summary
 
-This project focuses on practical backend engineering concerns such as reliability, consistency, performance, and security, and demonstrates how to design and implement a system that reflects real-world production requirements.
+This project demonstrates how to design and implement a backend system that prioritizes correctness, reliability, performance, and security, reflecting real-world production requirements rather than simplified application patterns.
 
 ---
 
