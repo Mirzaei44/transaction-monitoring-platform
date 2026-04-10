@@ -1,6 +1,7 @@
 from django.core.cache import cache
 from django.db import transaction
 from rest_framework import generics, status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -14,16 +15,30 @@ from .serializers import (
 
 
 class TransactionListView(generics.ListAPIView):
-    queryset = Transaction.objects.select_related("account", "account__user").all()
     serializer_class = TransactionSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            Transaction.objects.select_related("account", "account__user")
+            .filter(account__user=self.request.user)
+        )
 
 
 class TransactionDetailView(generics.RetrieveAPIView):
-    queryset = Transaction.objects.select_related("account", "account__user").all()
     serializer_class = TransactionSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            Transaction.objects.select_related("account", "account__user")
+            .filter(account__user=self.request.user)
+        )
 
 
 class DepositView(APIView):
+    permission_classes = [IsAuthenticated]
+
     @transaction.atomic
     def post(self, request):
         serializer = DepositWithdrawSerializer(data=request.data)
@@ -35,7 +50,11 @@ class DepositView(APIView):
         description = serializer.validated_data.get("description", "")
 
         try:
-            account = Account.objects.select_for_update().get(id=account_id, is_active=True)
+            account = Account.objects.select_for_update().get(
+                id=account_id,
+                is_active=True,
+                user=request.user,
+            )
         except Account.DoesNotExist:
             return Response(
                 {"detail": "Active account not found."},
@@ -67,6 +86,8 @@ class DepositView(APIView):
 
 
 class WithdrawView(APIView):
+    permission_classes = [IsAuthenticated]
+
     @transaction.atomic
     def post(self, request):
         serializer = DepositWithdrawSerializer(data=request.data)
@@ -78,7 +99,11 @@ class WithdrawView(APIView):
         description = serializer.validated_data.get("description", "")
 
         try:
-            account = Account.objects.select_for_update().get(id=account_id, is_active=True)
+            account = Account.objects.select_for_update().get(
+                id=account_id,
+                is_active=True,
+                user=request.user,
+            )
         except Account.DoesNotExist:
             return Response(
                 {"detail": "Active account not found."},
@@ -116,6 +141,8 @@ class WithdrawView(APIView):
 
 
 class TransferView(APIView):
+    permission_classes = [IsAuthenticated]
+
     @transaction.atomic
     def post(self, request):
         serializer = TransferSerializer(data=request.data)
@@ -145,6 +172,12 @@ class TransferView(APIView):
         accounts_by_id = {account.id: account for account in locked_accounts}
         source_account = accounts_by_id[source_account_id]
         destination_account = accounts_by_id[destination_account_id]
+
+        if source_account.user_id != request.user.id:
+            return Response(
+                {"detail": "Source account not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
         if source_account.balance < amount:
             return Response(

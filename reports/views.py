@@ -1,6 +1,7 @@
 from django.core.cache import cache
 from django.db.models import Avg, Count, Sum
 from rest_framework import generics, status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -12,6 +13,8 @@ from .tasks import generate_account_report
 
 
 class AccountSummaryView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request, account_id):
         cache_key = f"account_summary:{account_id}"
         cached_data = cache.get(cache_key)
@@ -26,7 +29,11 @@ class AccountSummaryView(APIView):
             )
 
         try:
-            account = Account.objects.get(id=account_id, is_active=True)
+            account = Account.objects.get(
+                id=account_id,
+                is_active=True,
+                user=request.user,
+            )
         except Account.DoesNotExist:
             return Response(
                 {"detail": "Active account not found."},
@@ -73,9 +80,15 @@ class AccountSummaryView(APIView):
 
 
 class TransactionBreakdownView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request, account_id):
         try:
-            account = Account.objects.get(id=account_id, is_active=True)
+            account = Account.objects.get(
+                id=account_id,
+                is_active=True,
+                user=request.user,
+            )
         except Account.DoesNotExist:
             return Response(
                 {"detail": "Active account not found."},
@@ -114,9 +127,15 @@ class TransactionBreakdownView(APIView):
 
 
 class RecentTransactionActivityView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request, account_id):
         try:
-            account = Account.objects.get(id=account_id, is_active=True)
+            account = Account.objects.get(
+                id=account_id,
+                is_active=True,
+                user=request.user,
+            )
         except Account.DoesNotExist:
             return Response(
                 {"detail": "Active account not found."},
@@ -153,9 +172,15 @@ class RecentTransactionActivityView(APIView):
 
 
 class GenerateAccountReportView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def post(self, request, account_id):
         try:
-            account = Account.objects.get(id=account_id, is_active=True)
+            account = Account.objects.get(
+                id=account_id,
+                is_active=True,
+                user=request.user,
+            )
         except Account.DoesNotExist:
             return Response(
                 {"detail": "Active account not found."},
@@ -187,5 +212,10 @@ class GenerateAccountReportView(APIView):
 
 
 class AccountReportDetailView(generics.RetrieveAPIView):
-    queryset = AccountReport.objects.select_related("account").all()
     serializer_class = AccountReportSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return AccountReport.objects.select_related("account").filter(
+            account__user=self.request.user
+        )

@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "accounts",
     "transactions",
     "reports",
+    "rest_framework_simplejwt",
 ]
 AUTH_USER_MODEL = "accounts.User"
 
@@ -107,8 +108,11 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
     "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.AllowAny",
+        "rest_framework.permissions.IsAuthenticated",
     ],
 }
 
