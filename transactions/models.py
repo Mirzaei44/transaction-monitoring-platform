@@ -6,6 +6,7 @@ from accounts.models import Account
 class Transaction(models.Model):
     TYPE_DEPOSIT = "deposit"
     TYPE_WITHDRAW = "withdraw"
+    TYPE_TRANSFER = "transfer"
 
     STATUS_PENDING = "pending"
     STATUS_COMPLETED = "completed"
@@ -14,6 +15,7 @@ class Transaction(models.Model):
     TYPE_CHOICES = [
         (TYPE_DEPOSIT, "Deposit"),
         (TYPE_WITHDRAW, "Withdraw"),
+        (TYPE_TRANSFER, "Transfer"),
     ]
 
     STATUS_CHOICES = [
