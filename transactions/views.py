@@ -3,7 +3,7 @@ from django.db import transaction
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
-
+from drf_spectacular.utils import extend_schema
 from accounts.models import Account
 from core.exceptions import BusinessRuleException, ResourceNotFoundException
 from core.responses import success_response
@@ -37,9 +37,24 @@ class TransactionDetailView(generics.RetrieveAPIView):
         )
 
 
+
 class DepositView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(
+        request={
+            "application/json": {
+                "type": "object",
+                "properties": {
+                    "account_id": {"type": "integer", "example": 1},
+                    "amount": {"type": "string", "example": "100.00"},
+                    "reference": {"type": "string", "example": "salary-topup"},
+                    "description": {"type": "string", "example": "monthly deposit"},
+                },
+                "required": ["account_id", "amount"],
+            }
+        }
+    )
     @transaction.atomic
     def post(self, request):
         serializer = DepositWithdrawSerializer(data=request.data)
@@ -81,10 +96,22 @@ class DepositView(APIView):
             message="Deposit successful",
             status_code=status.HTTP_201_CREATED,
         )
-
-
 class WithdrawView(APIView):
     permission_classes = [IsAuthenticated]
+    @extend_schema(
+    request={
+        "application/json": {
+            "type": "object",
+            "properties": {
+                "account_id": {"type": "integer", "example": 1},
+                "amount": {"type": "string", "example": "50.00"},
+                "reference": {"type": "string"},
+                "description": {"type": "string"},
+            },
+            "required": ["account_id", "amount"],
+        }
+    }
+)
 
     @transaction.atomic
     def post(self, request):
@@ -134,6 +161,22 @@ class WithdrawView(APIView):
 
 class TransferView(APIView):
     permission_classes = [IsAuthenticated]
+    
+    @extend_schema(
+    request={
+        "application/json": {
+            "type": "object",
+            "properties": {
+                "source_account_id": {"type": "integer", "example": 1},
+                "destination_account_id": {"type": "integer", "example": 2},
+                "amount": {"type": "string", "example": "50.00"},
+                "reference": {"type": "string", "example": "internal-transfer"},
+                "description": {"type": "string", "example": "moving funds"},
+            },
+            "required": ["source_account_id", "destination_account_id", "amount"],
+        }
+    }
+)
 
     @transaction.atomic
     def post(self, request):
