@@ -91,8 +91,8 @@ class DepositView(APIView):
 
         cache.delete(f"account_summary:{account.id}")
         logger.info(
-    f"Withdrawal | user={request.user.id} | account={account.id} | amount={amount}"
-)
+            f"Deposit | user={request.user.id} | account={account.id} | amount={amount}"
+        )
         return success_response(
             data={
                 "transaction_id": txn.id,
@@ -155,8 +155,8 @@ class WithdrawView(APIView):
         )
 
         cache.delete(f"account_summary:{account.id}")
-        logger.warning(
-            f"Failed withdrawal attempt | user={request.user.id} | account={account_id}"
+        logger.info(
+            f"Withdrawal | user={request.user.id} | account={account.id} | amount={amount}"
         )
         return success_response(
             data={
