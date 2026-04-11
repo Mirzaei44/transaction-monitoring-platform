@@ -91,8 +91,8 @@ class DepositView(APIView):
 
         cache.delete(f"account_summary:{account.id}")
         logger.info(
-            f"Deposit | user={request.user.id} | account={account.id} | amount={amount}"
-        )
+    f"Withdrawal | user={request.user.id} | account={account.id} | amount={amount}"
+)
         return success_response(
             data={
                 "transaction_id": txn.id,
